@@ -490,3 +490,40 @@ Official references:
 - https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/
 
 **Security invariant:** A public deployment must never cause a private source repository to become public. A private source repository may produce a public deployment only when the user explicitly chooses that application exposure.
+
+
+## 24. Runnable foundation and Debian container contract
+
+### 24.1 Scope
+
+The repository now includes a deliberately small vertical slice that can be cloned and run locally:
+- Rust workspace and a minimal `mcore-api` HTTP process.
+- `/healthz`, `/readyz`, and `/version` endpoints.
+- Multi-stage OCI build with Debian 13.8 slim runtime userspace.
+- Non-root UID/GID 10001 runtime.
+- Compose profile with loopback-only published port, read-only root filesystem, temporary writable `/tmp`, dropped capabilities and `no-new-privileges`.
+- GitHub Actions workflow for rustfmt, Clippy and workspace tests.
+- Clone/run instructions in `docs/LOCAL-QUICKSTART.md`.
+
+### 24.2 Kernel and OS boundary
+
+A container image does not contain or boot its own Linux kernel. Debian 13.8 describes the image userspace; the running container shares the host kernel. Therefore:
+- Pin and patch the userspace image independently from host kernel maintenance.
+- Maintain a host compatibility baseline around Linux 6.12 LTS, then validate against the actual supported cloud host kernels.
+- Record `uname -r`, architecture, container runtime and image digest in deployment evidence.
+- Test OCI images on amd64 and arm64.
+- Do not claim the container itself upgrades or pins the host kernel.
+
+### 24.3 Portability rules
+
+- Keep the application process stateless at this initial slice.
+- Keep configuration in environment variables; secrets must come from runtime secret injection, never image layers or Git.
+- Keep OCI image build independent from cloud-specific deployment logic.
+- Provider-specific services must be introduced only through versioned adapter contracts.
+- Future stateful services must declare backup, restore, migration and portability tests before adoption.
+
+### 24.4 Verified implementation boundary
+
+Implemented in this branch: the Rust HTTP starter, container build definition, local Compose profile, contributor rules, local quickstart and CI workflow. Not implemented yet: production authentication/authorization, MCP transport and tool registry, tenant isolation, persistence, GitHub App installation, isolated build workers, Kubernetes/orchestrator adapters, cloud deployment adapters, production secrets integration, telemetry exporters and automated multi-cloud failover.
+
+The next vertical slice should be a read-only GitHub integration contract and mock adapter, followed by isolated build execution and one explicitly selected deployment provider. Production mutation remains approval-gated.
