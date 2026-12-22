@@ -334,3 +334,78 @@ Keep each architectural decision in a separate ADR. Do not overwrite historical 
 The architecture deliberately does not invent the user's purchased tool identity, provider account, cloud credentials, target runtime, or production topology. Before implementing provider-specific integrations, confirm the exact second tool/repository and its API/SDK, then verify supported MCP transport and licensing from its official documentation. Also select initial target providers and deployment environment based on available accounts and hardware.
 
 **Current status:** This PR documents the complete target architecture and implementation gates. It does not create runtime services, connect external provider accounts, deploy infrastructure, or prove production readiness.
+## 22. Product north star: one-request website and application delivery
+
+The ultimate user experience is an **AI-assisted, one-request-to-live deployment platform**: a user describes a website or application, selects (or delegates selection of) a target environment, reviews a generated plan and cost/security implications, then approves deployment. MCore Cloud provisions and connects the required services through governed MCP tools and provider adapters.
+
+This is not merely a website generator. It is a portable application delivery and cloud operations control plane that can take a project from idea or Git repository to a tested, observable, domain-connected deployment, then operate it safely.
+
+### 22.1 User journey
+
+1. **Describe:** User provides a natural-language brief, existing Git repository, or approved template; specifies purpose, framework preferences, region/data constraints, budget and expected traffic.
+2. **Plan:** AI proposes architecture, stack, provider options, estimated recurring cost, data location, security posture, portability and exit strategy. Unknowns and estimates are labelled.
+3. **Generate or import:** Create a starter project from approved templates or connect an existing repository. Keep generated code, infrastructure definitions and configuration in the user's owned Git repository.
+4. **Validate:** Run dependency/license/security checks, tests, build, accessibility checks and secret scanning in isolated workers. Produce preview artifacts and a deployment plan.
+5. **Preview:** Deploy to an isolated preview environment with temporary URL; never expose production credentials to build jobs or model context.
+6. **Approve:** Show provider, region, resources, permissions, DNS changes, domain/TLS plan, data handling and estimated cost. Require explicit approval for billable resources and production-impacting changes.
+7. **Deploy:** Execute an idempotent workflow using the chosen provider adapter. Configure environment variables from a secret manager, health checks, TLS and routing.
+8. **Verify:** Confirm deployment status, endpoint health, TLS, logs/metrics/traces and rollback readiness. Report exact success/failure evidence.
+9. **Operate:** Monitor health, releases, errors, capacity and cost; correlate deployments with Rollbar and OpenTelemetry signals.
+10. **Improve or migrate:** Propose fixes, scaling or provider migration with a preview plan, data portability assessment and approval before changes.
+
+### 22.2 Deployment provider adapters
+
+Keep deployment platforms as a separate adapter family from observability adapters. Initial candidates for evaluation—not claims of existing integrations—include Vercel, Cloudflare Pages/Workers, Netlify, AWS, Google Cloud and Azure. Add container/Kubernetes and VM-based targets for portable self-hosting.
+
+Each deployment adapter must declare:
+- supported framework/build/runtime and artifact formats;
+- regions, networking and data-residency capabilities;
+- domain, DNS, TLS and edge capabilities;
+- environment/secret injection mechanism;
+- preview, production, rollback and deployment-status operations;
+- pricing inputs/limits and quota visibility;
+- logs, metrics, traces and event integration;
+- export/migration path and provider-specific lock-in.
+
+MCore owns a provider-neutral deployment contract. Do not pretend all providers have identical semantics; surface capability differences and unsupported features explicitly. Prefer portable OCI artifacts and standard build outputs where practical, while allowing provider-native optimizations behind adapters.
+
+### 22.3 MCP tool families for the app delivery workflow
+
+Start with read-only discovery and planning:
+- `cloud.providers.capabilities.list`
+- `app.projects.inspect`
+- `app.templates.list`
+- `app.deployments.plan`
+- `app.deployments.preview.status`
+- `app.deployments.status`
+- `app.domains.check`
+- `app.cost.estimate`
+- `app.security.review`
+
+Approval-gated operations later:
+- `app.projects.scaffold`
+- `app.repositories.connect`
+- `app.deployments.preview.create`
+- `app.deployments.production.release`
+- `app.domains.configure`
+- `app.deployments.rollback`
+- `app.infrastructure.teardown`
+
+Every mutating operation must bind to a reviewed plan hash, target environment, actor, tenant/project, approval record and idempotency key. Teardown, DNS changes, production release and billable resource creation require explicit approval. Do not expose arbitrary shell execution as a general-purpose MCP tool.
+
+### 22.4 Separation of responsibilities
+
+- **AI planner:** translates user intent into a typed project specification and explains trade-offs; it does not hold credentials or directly execute arbitrary commands.
+- **MCP gateway:** enforces identity, policy, tool scopes, approvals, rate limits and audit.
+- **Build system:** builds and tests source in isolated, ephemeral workers with restricted network egress.
+- **Deployment adapters:** translate the provider-neutral release plan into provider-native operations.
+- **Observability adapters:** Rollbar and OpenTelemetry report runtime health and deployment outcomes; they do not provision hosting.
+- **Web console:** shows plan, preview, approvals, deployment history, cost and operations in one experience.
+
+### 22.5 Product acceptance criteria
+
+A first useful vertical slice should support one framework and one hosting provider end-to-end, from Git import/template to preview URL and approved production deployment. It must include a reproducible build, test results, secret scanning, scoped credentials, cost disclosure, deployment verification, observability hookup and documented rollback.
+
+Only after that slice is reliable should additional providers be added. Provider count is not the success metric; repeatable delivery, portability, security and low operational friction are.
+
+**Product north star:** “Describe it, review the plan, approve it, and MCore Cloud builds and operates it”—with the user's code, domains, data and cloud accounts remaining under the user's control.
