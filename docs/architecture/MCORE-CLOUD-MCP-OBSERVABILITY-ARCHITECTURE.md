@@ -409,3 +409,84 @@ A first useful vertical slice should support one framework and one hosting provi
 Only after that slice is reliable should additional providers be added. Provider count is not the success metric; repeatable delivery, portability, security and low operational friction are.
 
 **Product north star:** “Describe it, review the plan, approve it, and MCore Cloud builds and operates it”—with the user's code, domains, data and cloud accounts remaining under the user's control.
+
+## 23. GitHub as the source-of-truth and public/private governance layer
+
+GitHub is a first-class platform integration and the default source-of-truth for application source code, infrastructure definitions, workflow definitions and release history. It is not a hosting provider and must remain a separate adapter family from deployment providers such as Cloudflare.
+
+### 23.1 Two distinct directions in the lifecycle
+
+**A. MCore workspace to GitHub (creation and source publication)**
+
+1. User describes an application or imports an existing project.
+2. MCore generates or modifies files inside an isolated workspace.
+3. MCore runs tests, build, dependency/license checks and secret scanning.
+4. MCore presents a diff and proposed repository visibility.
+5. By default, create or update a **private** GitHub repository/branch, or open a pull request against the user's selected repository. Public visibility requires an explicit user decision.
+6. Commit only reviewed source/configuration. Never commit credentials, environment secrets, private keys, state files, build caches or generated sensitive evidence.
+
+**B. GitHub to cloud provider (build and deployment)**
+
+1. User explicitly connects a GitHub repository to a selected deployment provider.
+2. The GitHub App is installed with access limited to selected repositories; user authorization and app installation are distinct permissions.
+3. Provider watches selected branches and commit/PR events.
+4. Pull requests and non-production branches can create isolated preview deployments.
+5. Only the configured protected production branch and approved release workflow can deploy production.
+6. Provider reports build/deployment status and preview URL back to GitHub/MCore; MCore records commit SHA, build ID, artifact digest, provider deployment ID and environment.
+
+This is not a claim that Cloudflare automatically pushes deployed code back into GitHub. Git integration normally pulls source from GitHub to build and deploy. Any cloud-to-GitHub write-back is a separate, explicit MCore operation such as creating a branch or pull request.
+
+### 23.2 Public/private policy
+
+Repository visibility and deployed application visibility are independent controls:
+
+- **Private source + public website:** supported and the recommended default for most generated production applications.
+- **Public source + public website:** allowed only when the user intentionally open-sources the project and confirms that the repository contains no secrets or restricted content.
+- **Private source + private preview:** preferred for internal applications, prototypes and pre-release reviews; access to preview URLs must be protected where the provider supports it.
+- **Public source + restricted application:** possible where the application has its own authentication/authorization; source visibility does not grant application access.
+
+MCore must never infer that a public website requires a public GitHub repository. Default to private source repositories, least-privilege repository access and protected production branches. Ask for explicit approval before changing an existing repository's visibility. Never silently convert private repositories to public or public repositories to private.
+
+### 23.3 GitHub MCP tool family
+
+Expose narrow, auditable operations through the MCore MCP gateway:
+
+Read-only:
+- github.repositories.list_accessible
+- github.repositories.get
+- github.repositories.permissions.inspect
+- github.branches.list
+- github.pull_requests.get
+- github.workflows.status
+- github.deployments.status
+
+Write operations, approval-gated:
+- github.repositories.create_private
+- github.branches.create
+- github.files.propose_changes
+- github.pull_requests.create
+- github.pull_requests.merge
+- github.repositories.visibility.change
+
+Use GitHub App installation tokens or other supported short-lived credentials with minimum required repository permissions. Avoid broad personal access tokens. Separate read, content-write, pull-request, workflow and administration permissions. Never request repository administration when contents and pull-request scopes suffice.
+
+### 23.4 Branch, review and release policy
+
+- Keep main protected; do not write generated changes directly to production branches by default.
+- Generate work on feature branches and submit a PR with summary, diff, test evidence, risk and deployment impact.
+- Require checks and review before merge according to repository policy.
+- Map branch/PR previews to non-production environments.
+- Production deployment must be tied to a reviewed commit SHA and approved release.
+- Preserve complete Git history; never force-push, rewrite or delete historical commits as an automation shortcut.
+- Make every MCore write operation idempotent and auditable; record actor, repository, branch, commit SHA, PR, approval and outcome.
+
+### 23.5 Cloudflare-specific integration notes
+
+Cloudflare Pages Git integration supports public and private GitHub repositories and can automatically build/deploy on pushes, with preview deployments for branches and pull requests. The Cloudflare Workers & Pages GitHub App must be installed on the owning account/organization and authorized by the connecting user; installation scope should be restricted to only the repositories required. MCore should treat provider capabilities as versioned adapter metadata and verify current Workers Builds/Pages behavior before implementation.
+
+Official references:
+- https://developers.cloudflare.com/pages/get-started/git-integration/
+- https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/
+- https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/
+
+**Security invariant:** A public deployment must never cause a private source repository to become public. A private source repository may produce a public deployment only when the user explicitly chooses that application exposure.
