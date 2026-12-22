@@ -15,16 +15,18 @@ MCore Cloud aims to turn a natural-language request or Git repository into a tes
 - Rollbar is a replaceable observability adapter; OpenTelemetry provides vendor-neutral telemetry integration.
 - Human approval and post-action verification for production mutations.
 
-## Architecture specification
+## Architecture specifications
 
-See [MCore Cloud MCP and Observability Architecture](docs/architecture/MCORE-CLOUD-MCP-OBSERVABILITY-ARCHITECTURE.md) for the complete target architecture, including the one-request website/application delivery north star, MCP tool families, provider adapters, security controls and delivery gates.
+- [MCore Cloud MCP and Observability Architecture](docs/architecture/MCORE-CLOUD-MCP-OBSERVABILITY-ARCHITECTURE.md) — MCP protocol, Rust workspace, observability providers, security and delivery gates.
+- [Integrated MCore Cloud + GCM + MCP Build Architecture](docs/architecture/MCORE-CLOUD-GCM-MCP-INTEGRATED-BUILD-ARCHITECTURE.md) — product boundaries, isolated MCP gateway, GCM integration, Git-native application lifecycle, provider-neutral infrastructure model, trust boundaries and phased implementation.
 
-**Status:** Architecture baseline only. The specification does not claim that runtime services or provider integrations have been implemented or production-verified.
+MCore GCM remains a separately versioned control-plane project in [aminul-du/MCoreCloud-Unified-Kernel](https://github.com/aminul-du/MCoreCloud-Unified-Kernel). The MCP hostname mcp.mcoreai.cloud is a target endpoint identity; its live runtime/authentication status is not asserted here.
 
+**Status:** Architecture baseline only. The specifications do not claim that runtime services or provider integrations have been implemented or production-verified.
 
 ## Local runnable baseline
 
-A minimal Rust API starter and Debian 13.8 OCI runtime profile are now included.
+A minimal Rust API starter and Debian 13.8 OCI runtime profile are included.
 
 See [Local Quickstart](docs/LOCAL-QUICKSTART.md). Run with:
 
@@ -33,7 +35,7 @@ docker compose up --build -d
 curl --fail http://127.0.0.1:8080/healthz
 ```
 
-The starter is a smoke-test foundation, not a production cloud platform. See the architecture document for the phased implementation plan and explicit boundaries.
+The starter is a smoke-test foundation, not a production cloud platform. See the architecture documents for phased implementation and explicit boundaries.
 
 ## Repository engineering baseline
 
