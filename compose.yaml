@@ -1,0 +1,19 @@
+services:
+  mcore-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mcorecloud/api:dev
+    container_name: mcore-api
+    environment:
+      MCORE_BIND_ADDR: 0.0.0.0:8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
