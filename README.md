@@ -15,6 +15,10 @@ MCore Cloud aims to turn a natural-language request or Git repository into a tes
 - Rollbar is a replaceable observability adapter; OpenTelemetry provides vendor-neutral telemetry integration.
 - Human approval and post-action verification for production mutations.
 
+## Documentation
+
+- [Dynamic documentation index](docs/INDEX.md) — architecture, integration, deployment and engineering guidance.
+
 ## Architecture specifications
 
 - [MCore Cloud MCP and Observability Architecture](docs/architecture/MCORE-CLOUD-MCP-OBSERVABILITY-ARCHITECTURE.md) — MCP protocol, Rust workspace, observability providers, security and delivery gates.
