@@ -1,6 +1,7 @@
 # AIS-DU Universal Prompt Engineering Intelligence
 
-**Project ID:** AIS-DU-UPEI | **Baseline:** v1.0.0 | **Date:** 2026-12-24
+**Project ID:** AIS-DU-UPEI | **Baseline:** v1.0.0 | **Date:** 2026-12-24  
+**Status:** Library snapshot locked; this GitHub branch remains a draft integration pending byte-for-byte parity review.
 
 A vendor-neutral, auditable library for designing, evaluating, governing, versioning, and deploying prompts and agent instructions across research, engineering, operations, and AI products.
 
@@ -14,6 +15,7 @@ A vendor-neutral, auditable library for designing, evaluating, governing, versio
 7. Human approval before external side effects, spending, destructive changes, or production changes.
 
 ## Contents
+<!-- TOC:START -->
 - [Governance](00-governance/GOVERNANCE.md)
 - [Versioning and lock policy](00-governance/VERSIONING-AND-LOCK-POLICY.md)
 - [Universal prompt framework](01-core-framework/UNIVERSAL-PROMPT-FRAMEWORK.md)
@@ -24,6 +26,11 @@ A vendor-neutral, auditable library for designing, evaluating, governing, versio
 - [Integrity and sync](05-integrity/INTEGRITY-AND-SYNC.md)
 - [Roadmap](06-roadmap/ROADMAP.md)
 - [Changelog](CHANGELOG.md)
+- [Release record](RELEASE-RECORD.md)
+<!-- TOC:END -->
 
 ## Scope boundary
 This is the AIS-DU prompt-engineering system. It integrates with MCore repositories through documented interfaces but does not replace MCore cloud architecture, AIS-RESURCH governance, or the locked PMS Protection Matrix v2.1.
+
+## Replication status
+The ChatGPT Library snapshot is locked at v1.0.0. This GitHub branch is a draft documentation integration and must be reconciled against the Library manifest before it is considered an exact replica. Google Drive sync is pending an administrator-enabled connector.
