@@ -1,0 +1,11 @@
+mcoredns.com.local:53 {
+    file /etc/coredns/zones/mcoredns.com.local.zone
+    log
+    errors
+}
+
+mcoresec.com.local:53 {
+    file /etc/coredns/zones/mcoresec.com.local.zone
+    log
+    errors
+}

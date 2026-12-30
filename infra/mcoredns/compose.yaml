@@ -1,0 +1,84 @@
+name: mcoredns-academy-lab
+
+networks:
+  mcoredns_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.53.0/24
+          gateway: 172.28.53.1
+
+services:
+  unbound:
+    image: mvance/unbound:1.22.0
+    container_name: mcore-unbound
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      mcoredns_net:
+        ipv4_address: 172.28.53.10
+    healthcheck:
+      test: ["CMD", "drill", "@127.0.0.1", "cloudflare.com"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  coredns:
+    image: coredns/coredns:1.12.0
+    container_name: mcore-ns1-auth
+    restart: unless-stopped
+    command: -conf /etc/coredns/Corefile
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    networks:
+      mcoredns_net:
+        ipv4_address: 172.28.53.30
+    volumes:
+      - ./coredns/Corefile:/etc/coredns/Corefile:ro
+      - ./coredns/zones:/etc/coredns/zones:ro
+
+  adguardhome:
+    image: adguard/adguardhome:v0.107.57
+    container_name: mcore-dns-filter
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    networks:
+      mcoredns_net:
+        ipv4_address: 172.28.53.53
+    ports:
+      - "127.0.0.1:53:53/tcp"
+      - "127.0.0.1:53:53/udp"
+      - "127.0.0.1:3000:3000/tcp"
+    volumes:
+      - ./adguardhome/work:/opt/adguardhome/work
+      - ./adguardhome/conf:/opt/adguardhome/conf
+    depends_on:
+      - unbound
+      - coredns
+
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    container_name: mcore-cf-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      mcoredns_net:
+        ipv4_address: 172.28.53.200
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    depends_on:
+      - adguardhome
