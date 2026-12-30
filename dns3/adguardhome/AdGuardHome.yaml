@@ -1,0 +1,154 @@
+# =============================================================================
+# MCore Academy Lab — AdGuard Home (smart DNS filter + anomaly/query-log UI)
+# Upstream source: https://github.com/AdguardTeam/AdGuardHome
+#
+# IMPORTANT
+#   AdGuard Home rewrites this file on start (schema migration + runtime state).
+#   The repo copy is the SOURCE OF TRUTH. Re-apply it with scripts/bootstrap.sh
+#   before every `docker compose up` if you have edited it here.
+#
+#   The `password` field below is a bcrypt hash placeholder. Generate the real
+#   hash on the host:
+#       htpasswd -bnBC 10 "" 'YOUR_STRONG_PASSWORD' | tr -d ':\n'
+#   and paste it in place of $2y$10$REPLACE_WITH_BCRYPT_HASH
+# =============================================================================
+
+schema_version: 29
+
+http:
+  address: 0.0.0.0:3000
+  session_ttl: 720h
+  pprof:
+    port: 6060
+    enabled: false
+  doh:
+    enabled: false
+
+users:
+  - name: ais-admin
+    password: "$2y$10$REPLACE_WITH_BCRYPT_HASH"
+
+auth_attempts: 5
+block_auth_min: 15
+
+dns:
+  bind_hosts:
+    - 0.0.0.0
+  port: 53
+
+  # --- resolution chain ------------------------------------------------------
+  # Private zones -> CoreDNS (authoritative / split-horizon)
+  # Everything else -> Unbound (recursive, DNSSEC)
+  upstream_dns:
+    - "[/mcoredns.com.local/]172.28.53.30:53"
+    - "[/mcoredns.com/]172.28.53.30:53"
+    - "172.28.53.10:53"
+  upstream_dns_file: ""
+  bootstrap_dns:
+    - 172.28.53.10
+
+  all_servers: false
+  fastest_addr: false
+  fastest_timeout: 1s
+  upstream_timeout: 10s
+
+  # --- client policy ---------------------------------------------------------
+  allowed_clients: []
+  disallowed_clients: []
+  blocked_hosts:
+    - version.bind
+    - id.server
+    - hostname.bind
+  trusted_proxies:
+    - 127.0.0.0/8
+    - ::1/128
+    - 172.28.53.0/24
+
+  # --- cache / protocol ------------------------------------------------------
+  cache_size: 4194304
+  cache_ttl_min: 0
+  cache_ttl_max: 0
+  cache_optimistic: true
+  enable_dnssec: true
+  edns_client_subnet:
+    custom_ip: ""
+    enabled: false
+    use_custom: false
+  ratelimit: 0
+  ratelimit_subnet_len_ipv4: 24
+  ratelimit_subnet_len_ipv6: 56
+  ratelimit_whitelist: []
+  refuse_any: true
+  anonymize_client_ip: false
+  max_goroutines: 300
+  handle_ddr: true
+  serve_plain_dns: true
+  hostsfile_enabled: true
+  use_private_ptr_resolvers: false
+  local_ptr_upstreams: []
+  private_networks: []
+  bogus_nxdomain: []
+  aaaa_disabled: false
+  ipset: []
+  ipset_file: ""
+
+# --- query log (anomaly forensics) -------------------------------------------
+querylog:
+  enabled: true
+  file_enabled: true
+  interval: 24h
+  size_memory: 1000
+  ignored: []
+
+statistics:
+  enabled: true
+  interval: 24h
+  ignored: []
+
+# --- filtering (malware / phishing / ad / policy) ----------------------------
+filtering:
+  enabled: true
+  interval: 24h
+  filters:
+    - enabled: true
+      url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt
+      name: AdGuard DNS filter
+      id: 1
+    - enabled: true
+      url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_9.txt
+      name: AdGuard DNS Popup Hosts filter
+      id: 2
+    - enabled: true
+      url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_11.txt
+      name: Malicious URL Blocklist (URLHaus)
+      id: 3
+    - enabled: true
+      url: https://adguardteam.github.io/HostlistsRegistry/assets/filter_59.txt
+      name: Phishing Army
+      id: 4
+  whitelist_filters: []
+  user_rules:
+    # Never block the lab's own private zones
+    - "@@||mcoredns.com.local^$important"
+    - "@@||mcoredns.com^$important"
+    # Lab policy blocklist (academic demonstration of automated blocking)
+    - "||doubleclick.net^"
+    - "||googletagmanager.com^"
+    - "||telemetry.microsoft.com^"
+
+dhcp:
+  enabled: false
+  interface_name: ""
+  local_domain_name: lan
+
+tls:
+  enabled: false
+  server_name: ""
+  force_https: false
+  port_https: 443
+  port_dns_over_tls: 853
+  port_dns_over_quic: 853
+  port_dnscrypt: 0
+  allow_unencrypted_doh: false
+
+client_settings: []

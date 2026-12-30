@@ -1,0 +1,57 @@
+# =============================================================================
+# MCore Academy Lab — cloudflared (locally-managed tunnel)
+# Upstream source: https://github.com/cloudflare/cloudflared
+#
+#   * Outbound-only: the connector dials Cloudflare on TCP/UDP 7844.
+#   * No inbound firewall port is opened on the Debian host.
+#   * Admin UI (AdGuard Home :3000) is reachable ONLY through Cloudflare Access.
+#
+# Replace REPLACE_WITH_TUNNEL_UUID with the UUID returned by:
+#     cloudflared tunnel create mcore-academy-lab
+# and place the matching credentials JSON at:
+#     cloudflared/credentials/<UUID>.json
+#
+# NOTE: `warp-routing.enabled` is deprecated since cloudflared 2023.9.0 and is
+# intentionally absent. Private network traffic is routed automatically once an
+# IP/CIDR route is registered (see cloudflared/ROUTES.md).
+# =============================================================================
+
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /etc/cloudflared/credentials/REPLACE_WITH_TUNNEL_UUID.json
+
+# Metrics / readiness endpoint (published on 127.0.0.1:20241 by compose.yaml)
+metrics: 0.0.0.0:20241
+
+no-autoupdate: true
+loglevel: info
+protocol: auto
+edge-ip-version: 4
+
+ingress:
+  # ---------------------------------------------------------------------------
+  # 1. AdGuard Home admin panel — published application, MUST be behind Access.
+  #    Create a Cloudflare Access application for dns3.mcoredns.com with a
+  #    policy restricted to the MCore lab identity group before enabling this.
+  # ---------------------------------------------------------------------------
+  - hostname: dns3.mcoredns.com
+    service: http://172.28.53.20:3000
+    originRequest:
+      connectTimeout: 10s
+      tlsTimeout: 10s
+      keepAliveTimeout: 90s
+      noHappyEyeballs: false
+      httpHostHeader: dns3.mcoredns.com
+
+  # ---------------------------------------------------------------------------
+  # 2. CoreDNS metrics / health (read-only observability, also behind Access)
+  # ---------------------------------------------------------------------------
+  - hostname: dns-metrics.mcoredns.com
+    service: http://172.28.53.30:9153
+    originRequest:
+      connectTimeout: 10s
+      httpHostHeader: dns-metrics.mcoredns.com
+
+  # ---------------------------------------------------------------------------
+  # 3. Catch-all — refuse anything not explicitly published.
+  # ---------------------------------------------------------------------------
+  - service: http_status:404

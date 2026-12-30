@@ -1,0 +1,191 @@
+# =============================================================================
+# MCore Academy Lab — Private DNS Stack
+# Organization : Meticulous Core Ltd. (MCore)
+# Identity     : Aminul Islam Shamim (AIS) | Founder ID: MCORE-FDR-AIS-001
+# Authority    : mcoredns.com | ns1.mcoredns.com.local
+# Host         : Debian 13.8 (Trixie) — Docker Engine 27+ / Compose v2
+# Standard     : 2026 Q4 Production-Grade, vendor-native, no sandbox mode
+# =============================================================================
+#
+# Topology (bridge 172.28.53.0/24, static IPs, no host port 53 on 0.0.0.0):
+#
+#   client ──53──▶ adguardhome 172.28.53.20  (filter + anomaly UI :3000)
+#                     │
+#                     ├─ mcoredns.com.local / mcoredns.com ──▶ coredns 172.28.53.30
+#                     │                                            └─ fallthrough ──▶ unbound
+#                     └─ everything else ─────────────────────▶ unbound 172.28.53.10
+#                                                                  (recursive, DNSSEC)
+#
+#   cloudflared 172.28.53.40 ── outbound 7844 only ──▶ Cloudflare edge
+#                     └─ published app: dns3.mcoredns.com ──▶ 172.28.53.20:3000
+#                     └─ private CIDR route: 172.28.53.0/24 (added via CLI, not YAML)
+#
+# IMAGE PINNING: every image is pinned to an explicit semantic version AND a
+# SHA-256 digest. The `@sha256:PIN_*` tokens are placeholders — run
+# `scripts/pin-images.sh` on the target host to resolve and substitute the real
+# digests before the first `docker compose up`. `:latest` is forbidden.
+# =============================================================================
+
+name: mcore-private-dns
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  init: true
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+      labels: "mcore.lab,mcore.component"
+
+networks:
+  mcore-dns:
+    name: mcore-dns
+    driver: bridge
+    attachable: false
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.28.53.0/24
+          gateway: 172.28.53.1
+
+volumes:
+  unbound-trust:
+    name: mcore-unbound-trust
+  adguard-work:
+    name: mcore-adguard-work
+
+services:
+  # ---------------------------------------------------------------------------
+  # 1. Unbound — recursive resolver, DNSSEC validating, no forwarders
+  #    Upstream source: https://github.com/NLnetLabs/unbound
+  #    Image source   : https://github.com/MatthewVance/unbound-docker
+  # ---------------------------------------------------------------------------
+  unbound:
+    <<: *hardening
+    image: mvance/unbound:1.22.0@sha256:PIN_UNBOUND_DIGEST
+    container_name: mcore-unbound
+    hostname: unbound
+    # Bypass the image entrypoint so the container never writes to a read-only
+    # rootfs; config is mounted read-only and the trust anchor lives on a volume.
+    entrypoint: ["/usr/sbin/unbound", "-d", "-c", "/etc/unbound/unbound.conf"]
+    cap_add:
+      - NET_BIND_SERVICE
+    volumes:
+      - ./unbound/unbound.conf:/etc/unbound/unbound.conf:ro
+      - unbound-trust:/var/lib/unbound
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    networks:
+      mcore-dns:
+        ipv4_address: 172.28.53.10
+    healthcheck:
+      test: ["CMD-SHELL", "drill -Q @127.0.0.1 -p 53 . NS >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  # ---------------------------------------------------------------------------
+  # 2. CoreDNS — authoritative for mcoredns.com.local, split-horizon mcoredns.com
+  #    Upstream source: https://github.com/coredns/coredns
+  #    NOTE: the official image is scratch-based (no shell), so no in-container
+  #    healthcheck is possible. Probe from the host with scripts/selftest.sh.
+  # ---------------------------------------------------------------------------
+  coredns:
+    <<: *hardening
+    image: coredns/coredns:1.12.1@sha256:PIN_COREDNS_DIGEST
+    container_name: mcore-coredns
+    hostname: ns1
+    command: ["-conf", "/etc/coredns/Corefile"]
+    cap_add:
+      - NET_BIND_SERVICE
+    volumes:
+      - ./coredns/Corefile:/etc/coredns/Corefile:ro
+      - ./coredns/zones:/etc/coredns/zones:ro
+    ports:
+      # Loopback-only test listener. Never exposed on 0.0.0.0.
+      - "127.0.0.1:5353:53/udp"
+      - "127.0.0.1:5353:53/tcp"
+    networks:
+      mcore-dns:
+        ipv4_address: 172.28.53.30
+
+  # ---------------------------------------------------------------------------
+  # 3. AdGuard Home — client-facing smart DNS filter + anomaly/query-log UI
+  #    Upstream source: https://github.com/AdguardTeam/AdGuardHome
+  #    Admin UI :3000 is NOT published to the host. It is reachable only through
+  #    the cloudflared tunnel behind Cloudflare Access (Zero Trust).
+  # ---------------------------------------------------------------------------
+  adguardhome:
+    <<: *hardening
+    image: adguard/adguardhome:v0.107.65@sha256:PIN_ADGUARD_DIGEST
+    container_name: mcore-adguard
+    hostname: dns
+    cap_add:
+      - NET_BIND_SERVICE
+    ports:
+      # Bind address is controlled by MCORE_DNS_BIND_IP in .env.
+      # Default 127.0.0.1 = loopback only. Set it to the LAN address to serve
+      # lab clients. It is never 0.0.0.0 and never internet-routable.
+      - "${MCORE_DNS_BIND_IP:-127.0.0.1}:53:53/udp"
+      - "${MCORE_DNS_BIND_IP:-127.0.0.1}:53:53/tcp"
+    volumes:
+      # rw: AdGuard Home rewrites this file on start (schema migration + state).
+      # The repo copy is the source of truth; re-apply with scripts/bootstrap.sh.
+      - ./adguardhome/AdGuardHome.yaml:/opt/adguardhome/conf/AdGuardHome.yaml
+      - adguard-work:/opt/adguardhome/work
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    networks:
+      mcore-dns:
+        ipv4_address: 172.28.53.20
+    depends_on:
+      unbound:
+        condition: service_healthy
+      coredns:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ---------------------------------------------------------------------------
+  # 4. cloudflared — Zero Trust connector (outbound-only, no inbound ports)
+  #    Upstream source: https://github.com/cloudflare/cloudflared
+  #    Locally-managed tunnel: config.yml + <UUID>.json credentials.
+  #    Private network traffic is routed automatically once an IP/CIDR route is
+  #    registered (warp-routing.enabled is deprecated since 2023.9.0).
+  # ---------------------------------------------------------------------------
+  cloudflared:
+    <<: *hardening
+    image: cloudflare/cloudflared:2026.12.0@sha256:PIN_CLOUDFLARED_DIGEST
+    container_name: mcore-cloudflared
+    hostname: tunnel
+    command:
+      - tunnel
+      - --no-autoupdate
+      - --config
+      - /etc/cloudflared/config.yml
+      - run
+    volumes:
+      - ./cloudflared/config.yml:/etc/cloudflared/config.yml:ro
+      - ./cloudflared/credentials:/etc/cloudflared/credentials:ro
+    ports:
+      # Metrics/readiness endpoint, loopback only (curl 127.0.0.1:20241/ready)
+      - "127.0.0.1:20241:20241/tcp"
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    networks:
+      mcore-dns:
+        ipv4_address: 172.28.53.40
+    depends_on:
+      adguardhome:
+        condition: service_healthy

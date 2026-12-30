@@ -1,0 +1,45 @@
+; =============================================================================
+; MCore Academy Lab — private authoritative zone
+; Zone     : mcoredns.com.local.
+; Primary  : ns1.mcoredns.com.local.  (172.28.53.30, CoreDNS)
+; Owner    : Meticulous Core Ltd. (MCore) — Aminul Islam Shamim (MCORE-FDR-AIS-001)
+; Serial   : bump on every edit (YYYYMMDDnn)
+; =============================================================================
+
+$ORIGIN mcoredns.com.local.
+$TTL 300
+
+@               IN  SOA ns1.mcoredns.com.local. hostmaster.mcoredns.com.local. (
+                        2026123002  ; serial
+                        7200        ; refresh (2h)
+                        3600        ; retry   (1h)
+                        1209600     ; expire  (14d)
+                        300 )       ; negative cache TTL
+
+; --- nameservers -------------------------------------------------------------
+@               IN  NS      ns1.mcoredns.com.local.
+
+; --- lab identity ------------------------------------------------------------
+@               IN  TXT     "v=spf1 -all"
+@               IN  TXT     "mcore-lab=academy;owner=MCORE-FDR-AIS-001;env=private"
+_audit          IN  TXT     "audit-export=json,csv,syslog;integrity=sha256"
+
+; --- infrastructure (static, matches compose.yaml) ---------------------------
+ns1             IN  A       172.28.53.30
+coredns         IN  A       172.28.53.30
+unbound         IN  A       172.28.53.10
+resolver        IN  A       172.28.53.10
+dns             IN  A       172.28.53.20
+adguard         IN  A       172.28.53.20
+adguardhome     IN  A       172.28.53.20
+tunnel          IN  A       172.28.53.40
+cloudflared     IN  A       172.28.53.40
+gw              IN  A       172.28.53.1
+
+; --- service aliases ---------------------------------------------------------
+admin           IN  CNAME   dns.mcoredns.com.local.
+dns3            IN  CNAME   dns.mcoredns.com.local.
+filter          IN  CNAME   dns.mcoredns.com.local.
+
+; --- lab wildcard (all lab hosts resolve to the authoritative node) ----------
+*.lab           IN  A       172.28.53.30

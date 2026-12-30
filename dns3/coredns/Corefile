@@ -1,0 +1,48 @@
+# =============================================================================
+# MCore Academy Lab — CoreDNS Corefile
+# Authoritative for : mcoredns.com.local  (private, RFC 6761-style .local TLD)
+# Split-horizon for : mcoredns.com        (internal view wins, unknown names
+#                                           fall through to public resolution)
+# Authority         : ns1.mcoredns.com.local  (172.28.53.30)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Private zone — authoritative only. Unknown names inside the zone get NXDOMAIN.
+# -----------------------------------------------------------------------------
+mcoredns.com.local:53 {
+    bind 0.0.0.0
+    errors
+    log . {
+        class denial error
+    }
+    health :8080
+    ready :8181
+    prometheus :9153
+    file /etc/coredns/zones/mcoredns.com.local.zone mcoredns.com.local {
+        reload 30s
+    }
+    cache 30
+}
+
+# -----------------------------------------------------------------------------
+# Split-horizon view of the public zone.
+#   - names present in mcoredns.com.zone  -> answered locally (internal view)
+#   - names absent                        -> fallthrough -> unbound (public view)
+# -----------------------------------------------------------------------------
+mcoredns.com:53 {
+    bind 0.0.0.0
+    errors
+    log . {
+        class denial error
+    }
+    file /etc/coredns/zones/mcoredns.com.zone mcoredns.com {
+        reload 30s
+        fallthrough
+    }
+    forward . 172.28.53.10:53 {
+        policy sequential
+        max_fails 3
+        health_check 10s
+    }
+    cache 30
+}

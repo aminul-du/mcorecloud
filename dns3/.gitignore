@@ -1,0 +1,15 @@
+# --- secrets: NEVER commit ---------------------------------------------------
+.env
+cloudflared/credentials/
+cloudflared/credentials/*.json
+
+# --- generated on the host ---------------------------------------------------
+SHA256SUMS
+audit-export/
+*.log
+
+# --- editor / OS -------------------------------------------------------------
+.DS_Store
+*.swp
+.idea/
+.vscode/
