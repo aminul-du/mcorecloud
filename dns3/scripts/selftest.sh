@@ -20,20 +20,20 @@ for c in mcore-unbound mcore-coredns mcore-adguard mcore-cloudflared; do
 done
 
 echo
-echo "== 2. CoreDNS authoritative (127.0.0.1:5353) =========================="
+echo "== 2. CoreDNS authoritative (127.0.0.1:5053) =========================="
 if need dig; then
-  out="$(dig +short @127.0.0.1 -p 5353 ns1.mcoredns.com.local A 2>/dev/null)"
-  [[ "$out" == "172.28.53.30" ]] && ok "ns1.mcoredns.com.local -> $out" || bad "ns1.mcoredns.com.local -> '${out:-empty}'"
+  out="$(dig +short @127.0.0.1 -p 5053 ns1.mcoredns.com.local A 2>/dev/null)"
+  [[ "$out" == "172.28.50.30" ]] && ok "ns1.mcoredns.com.local -> $out" || bad "ns1.mcoredns.com.local -> '${out:-empty}'"
 
-  out="$(dig +short @127.0.0.1 -p 5353 dns3.mcoredns.com.local A 2>/dev/null)"
-  [[ "$out" == "172.28.53.20" ]] && ok "dns3.mcoredns.com.local -> $out" || bad "dns3.mcoredns.com.local -> '${out:-empty}'"
+  out="$(dig +short @127.0.0.1 -p 5053 dns3.mcoredns.com.local A 2>/dev/null)"
+  [[ "$out" == "172.28.50.20" ]] && ok "dns3.mcoredns.com.local -> $out" || bad "dns3.mcoredns.com.local -> '${out:-empty}'"
 
-  out="$(dig +short @127.0.0.1 -p 5353 soa mcoredns.com.local 2>/dev/null | head -1)"
+  out="$(dig +short @127.0.0.1 -p 5053 soa mcoredns.com.local 2>/dev/null | head -1)"
   [[ -n "$out" ]] && ok "SOA mcoredns.com.local present" || bad "SOA mcoredns.com.local missing"
 
   # split-horizon: internal view of the public apex
-  out="$(dig +short @127.0.0.1 -p 5353 mcoredns.com A 2>/dev/null)"
-  [[ "$out" == "172.28.53.30" ]] && ok "split-horizon mcoredns.com -> $out" || bad "split-horizon mcoredns.com -> '${out:-empty}'"
+  out="$(dig +short @127.0.0.1 -p 5053 mcoredns.com A 2>/dev/null)"
+  [[ "$out" == "172.28.50.30" ]] && ok "split-horizon mcoredns.com -> $out" || bad "split-horizon mcoredns.com -> '${out:-empty}'"
 else
   bad "dig not installed (apt install dnsutils)"
 fi
@@ -55,7 +55,7 @@ echo
 echo "== 4. AdGuard Home filtering (127.0.0.1:53) ==========================="
 if need dig; then
   out="$(dig +short @127.0.0.1 -p 53 ns1.mcoredns.com.local A 2>/dev/null)"
-  [[ "$out" == "172.28.53.30" ]] && ok "private zone via AdGuard -> $out" || bad "private zone via AdGuard -> '${out:-empty}'"
+  [[ "$out" == "172.28.50.30" ]] && ok "private zone via AdGuard -> $out" || bad "private zone via AdGuard -> '${out:-empty}'"
 
   out="$(dig +short @127.0.0.1 -p 53 doubleclick.net A 2>/dev/null)"
   if [[ -z "$out" || "$out" == "0.0.0.0" ]]; then

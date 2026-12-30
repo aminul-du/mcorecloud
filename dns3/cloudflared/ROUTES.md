@@ -29,18 +29,18 @@ Each creates a proxied `CNAME` → `<UUID>.cfargotunnel.com` in the `mcoredns.co
 ## 3. Private network route (the DNS bridge subnet)
 
 ```bash
-cloudflared tunnel route ip add 172.28.53.0/24 mcore-academy-lab
+cloudflared tunnel route ip add 172.28.50.0/24 mcore-academy-lab
 cloudflared tunnel route ip show
 ```
 
-This is what makes `172.28.53.20:3000` (AdGuard Home admin) and
-`172.28.53.30:9153` (CoreDNS metrics) reachable to enrolled Cloudflare One
+This is what makes `172.28.50.20:3000` (AdGuard Home admin) and
+`172.28.50.30:9153` (CoreDNS metrics) reachable to enrolled Cloudflare One
 Client devices without any inbound firewall port on the Debian host.
 
 ## 4. Client-side requirements
 
 - Cloudflare One Client (WARP) enrolled on the device.
-- **Split Tunnels** must *include* `172.28.53.0/24` (default Exclude mode drops
+- **Split Tunnels** must *include* `172.28.50.0/24` (default Exclude mode drops
   RFC 1918 traffic — remove `172.16.0.0/12` from the exclude list or switch to
   Include mode and add the CIDR).
 - **Cloudflare Access** application on `dns3.mcoredns.com` with a policy
@@ -51,7 +51,7 @@ Client devices without any inbound firewall port on the Debian host.
 
 To resolve `*.mcoredns.com.local` for remote devices, add a **Gateway resolver
 policy** (Traffic controls → Resolver policies) matching host `in mcoredns.com.local`
-with custom resolver `172.28.53.20`, routed `- Private` on the virtual network
+with custom resolver `172.28.50.20`, routed `- Private` on the virtual network
 assigned to this tunnel. The DNS server itself must be reachable via the CIDR
 route above — which it is.
 

@@ -3,7 +3,7 @@
 # Authoritative for : mcoredns.com.local  (private, RFC 6761-style .local TLD)
 # Split-horizon for : mcoredns.com        (internal view wins, unknown names
 #                                           fall through to public resolution)
-# Authority         : ns1.mcoredns.com.local  (172.28.53.30)
+# Authority         : ns1.mcoredns.com.local  (172.28.50.30)
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -39,7 +39,7 @@ mcoredns.com:53 {
         reload 30s
         fallthrough
     }
-    forward . 172.28.53.10:53 {
+    forward . 172.28.50.10:53 {
         policy sequential
         max_fails 3
         health_check 10s

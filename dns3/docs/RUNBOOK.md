@@ -5,16 +5,16 @@
 ### 1.1 Authoritative private zone (CoreDNS, loopback test listener)
 
 ```bash
-dig @127.0.0.1 -p 5353 ns1.mcoredns.com.local A        # -> 172.28.53.30
-dig @127.0.0.1 -p 5353 dns3.mcoredns.com.local A       # -> 172.28.53.20
-dig @127.0.0.1 -p 5353 soa mcoredns.com.local
-dig @127.0.0.1 -p 5353 mcoredns.com A                  # split-horizon -> 172.28.53.30
+dig @127.0.0.1 -p 5053 ns1.mcoredns.com.local A        # -> 172.28.50.30
+dig @127.0.0.1 -p 5053 dns3.mcoredns.com.local A       # -> 172.28.50.20
+dig @127.0.0.1 -p 5053 soa mcoredns.com.local
+dig @127.0.0.1 -p 5053 mcoredns.com A                  # split-horizon -> 172.28.50.30
 ```
 
 ### 1.2 Client-facing path (AdGuard Home, port 53)
 
 ```bash
-dig @127.0.0.1 -p 53 ns1.mcoredns.com.local A          # -> 172.28.53.30
+dig @127.0.0.1 -p 53 ns1.mcoredns.com.local A          # -> 172.28.50.30
 dig @127.0.0.1 -p 53 doubleclick.net A                 # -> 0.0.0.0 (blocked)
 dig @127.0.0.1 -p 53 cloudflare.com A                  # -> public answer
 ```
@@ -148,6 +148,6 @@ docker compose restart mcore-coredns
 ```bash
 docker compose down
 # restore the previous DHCP DNS option / client resolver config
-cloudflared tunnel route ip delete 172.28.53.0/24
+cloudflared tunnel route ip delete 172.28.50.0/24
 cloudflared tunnel delete mcore-academy-lab
 ```

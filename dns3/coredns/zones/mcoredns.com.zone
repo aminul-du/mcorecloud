@@ -1,6 +1,6 @@
 ; =============================================================================
 ; MCore Academy Lab — split-horizon internal view of mcoredns.com.
-; Served ONLY to the private bridge (172.28.53.0/24) via CoreDNS.
+; Served ONLY to the private bridge (172.28.50.0/24) via CoreDNS.
 ; Names not listed here fall through to Unbound and resolve publicly.
 ; =============================================================================
 
@@ -17,10 +17,10 @@ $TTL 300
 @               IN  NS      ns1.mcoredns.com.local.
 
 ; --- internal view of the public apex ---------------------------------------
-@               IN  A       172.28.53.30
-ns1             IN  A       172.28.53.30
-dns             IN  A       172.28.53.20
-dns3            IN  A       172.28.53.20
-admin           IN  A       172.28.53.20
-unbound         IN  A       172.28.53.10
-tunnel          IN  A       172.28.53.40
+@               IN  A       172.28.50.30
+ns1             IN  A       172.28.50.30
+dns             IN  A       172.28.50.20
+dns3            IN  A       172.28.50.20
+admin           IN  A       172.28.50.20
+unbound         IN  A       172.28.50.10
+tunnel          IN  A       172.28.50.40

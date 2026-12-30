@@ -7,18 +7,18 @@
 # Standard     : 2026 Q4 Production-Grade, vendor-native, no sandbox mode
 # =============================================================================
 #
-# Topology (bridge 172.28.53.0/24, static IPs, no host port 53 on 0.0.0.0):
+# Topology (bridge 172.28.50.0/24, static IPs, no host port 53 on 0.0.0.0):
 #
-#   client ──53──▶ adguardhome 172.28.53.20  (filter + anomaly UI :3000)
+#   client ──53──▶ adguardhome 172.28.50.20  (filter + anomaly UI :3000)
 #                     │
-#                     ├─ mcoredns.com.local / mcoredns.com ──▶ coredns 172.28.53.30
+#                     ├─ mcoredns.com.local / mcoredns.com ──▶ coredns 172.28.50.30
 #                     │                                            └─ fallthrough ──▶ unbound
-#                     └─ everything else ─────────────────────▶ unbound 172.28.53.10
+#                     └─ everything else ─────────────────────▶ unbound 172.28.50.10
 #                                                                  (recursive, DNSSEC)
 #
-#   cloudflared 172.28.53.40 ── outbound 7844 only ──▶ Cloudflare edge
-#                     └─ published app: dns3.mcoredns.com ──▶ 172.28.53.20:3000
-#                     └─ private CIDR route: 172.28.53.0/24 (added via CLI, not YAML)
+#   cloudflared 172.28.50.40 ── outbound 7844 only ──▶ Cloudflare edge
+#                     └─ published app: dns3.mcoredns.com ──▶ 172.28.50.20:3000
+#                     └─ private CIDR route: 172.28.50.0/24 (added via CLI, not YAML)
 #
 # IMAGE PINNING: every image is pinned to an explicit semantic version AND a
 # SHA-256 digest. The `@sha256:PIN_*` tokens are placeholders — run
@@ -51,8 +51,8 @@ networks:
     ipam:
       driver: default
       config:
-        - subnet: 172.28.53.0/24
-          gateway: 172.28.53.1
+        - subnet: 172.28.50.0/24
+          gateway: 172.28.50.1
 
 volumes:
   unbound-trust:
@@ -83,7 +83,7 @@ services:
       - /tmp:size=16m,mode=1777
     networks:
       mcore-dns:
-        ipv4_address: 172.28.53.10
+        ipv4_address: 172.28.50.10
     healthcheck:
       test: ["CMD-SHELL", "drill -Q @127.0.0.1 -p 53 . NS >/dev/null 2>&1 || exit 1"]
       interval: 30s
@@ -110,11 +110,11 @@ services:
       - ./coredns/zones:/etc/coredns/zones:ro
     ports:
       # Loopback-only test listener. Never exposed on 0.0.0.0.
-      - "127.0.0.1:5353:53/udp"
-      - "127.0.0.1:5353:53/tcp"
+      - "127.0.0.1:5053:53/udp"
+      - "127.0.0.1:5053:53/tcp"
     networks:
       mcore-dns:
-        ipv4_address: 172.28.53.30
+        ipv4_address: 172.28.50.30
 
   # ---------------------------------------------------------------------------
   # 3. AdGuard Home — client-facing smart DNS filter + anomaly/query-log UI
@@ -144,7 +144,7 @@ services:
       - /tmp:size=32m,mode=1777
     networks:
       mcore-dns:
-        ipv4_address: 172.28.53.20
+        ipv4_address: 172.28.50.20
     depends_on:
       unbound:
         condition: service_healthy
@@ -185,7 +185,7 @@ services:
       - /tmp:size=16m,mode=1777
     networks:
       mcore-dns:
-        ipv4_address: 172.28.53.40
+        ipv4_address: 172.28.50.40
     depends_on:
       adguardhome:
         condition: service_healthy

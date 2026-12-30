@@ -17,23 +17,23 @@ routing, smart filtering with anomaly logging, and Zero Trust admin access — w
                           │  Access (dns3.mcoredns.com)  ·  Tunnel  ·  Gateway resolver policy      │
                           └───────────────────────────────▲────────────────────────────────────────┘
                                                           │ outbound 7844 only (no inbound port)
-   lab client ──53──▶  adguardhome 172.28.53.20  ──▶  cloudflared 172.28.53.40
+   lab client ──53──▶  adguardhome 172.28.50.20  ──▶  cloudflared 172.28.50.40
    (LAN / loopback)      │  filter + query log + UI :3000
                           │
-                          ├─ mcoredns.com.local / mcoredns.com ──▶ coredns 172.28.53.30
+                          ├─ mcoredns.com.local / mcoredns.com ──▶ coredns 172.28.50.30
                           │                                          └─ fallthrough ──▶ unbound
-                          └─ everything else ─────────────────────▶ unbound 172.28.53.10
+                          └─ everything else ─────────────────────▶ unbound 172.28.50.10
                                                                      (recursive, DNSSEC, no forwarders)
 ```
 
 | Container | Static IP | Role | Host port |
 |---|---|---|---|
-| `mcore-unbound` | 172.28.53.10 | Recursive resolver, DNSSEC validating | none |
-| `mcore-adguard` | 172.28.53.20 | Smart DNS filter + anomaly UI | `MCORE_DNS_BIND_IP:53` (default loopback) |
-| `mcore-coredns` | 172.28.53.30 | Authoritative `mcoredns.com.local`, split-horizon `mcoredns.com` | `127.0.0.1:5353` (test only) |
-| `mcore-cloudflared` | 172.28.53.40 | Zero Trust connector | `127.0.0.1:20241` (metrics) |
+| `mcore-unbound` | 172.28.50.10 | Recursive resolver, DNSSEC validating | none |
+| `mcore-adguard` | 172.28.50.20 | Smart DNS filter + anomaly UI | `MCORE_DNS_BIND_IP:53` (default loopback) |
+| `mcore-coredns` | 172.28.50.30 | Authoritative `mcoredns.com.local`, split-horizon `mcoredns.com` | `127.0.0.1:5053` (test only) |
+| `mcore-cloudflared` | 172.28.50.40 | Zero Trust connector | `127.0.0.1:20241` (metrics) |
 
-Bridge: `mcore-dns` = `172.28.53.0/24`. All containers: `read_only: true`,
+Bridge: `mcore-dns` = `172.28.50.0/24`. All containers: `read_only: true`,
 `no-new-privileges:true`, `cap_drop: [ALL]`, `cap_add: [NET_BIND_SERVICE]`.
 
 ---
@@ -136,8 +136,8 @@ See `docs/RUNBOOK.md` for the full procedure. Short form:
 
 ```bash
 # authoritative zone
-dig @127.0.0.1 -p 5353 ns1.mcoredns.com.local A
-dig @127.0.0.1 -p 5353 dns3.mcoredns.com.local A
+dig @127.0.0.1 -p 5053 ns1.mcoredns.com.local A
+dig @127.0.0.1 -p 5053 dns3.mcoredns.com.local A
 
 # filtered path (client-facing)
 dig @127.0.0.1 -p 53 ns1.mcoredns.com.local A

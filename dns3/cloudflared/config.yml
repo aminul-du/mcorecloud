@@ -34,7 +34,7 @@ ingress:
   #    policy restricted to the MCore lab identity group before enabling this.
   # ---------------------------------------------------------------------------
   - hostname: dns3.mcoredns.com
-    service: http://172.28.53.20:3000
+    service: http://172.28.50.20:3000
     originRequest:
       connectTimeout: 10s
       tlsTimeout: 10s
@@ -46,7 +46,7 @@ ingress:
   # 2. CoreDNS metrics / health (read-only observability, also behind Access)
   # ---------------------------------------------------------------------------
   - hostname: dns-metrics.mcoredns.com
-    service: http://172.28.53.30:9153
+    service: http://172.28.50.30:9153
     originRequest:
       connectTimeout: 10s
       httpHostHeader: dns-metrics.mcoredns.com

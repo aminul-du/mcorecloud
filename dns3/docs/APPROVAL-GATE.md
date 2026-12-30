@@ -23,7 +23,7 @@ These mutate the Cloudflare account `41903f4febb2c66dffd4ffcae558e692`:
 2. `cloudflared tunnel route dns ... dns3.mcoredns.com` — creates a proxied
    `CNAME` in the `mcoredns.com` zone.
 3. `cloudflared tunnel route dns ... dns-metrics.mcoredns.com` — same.
-4. `cloudflared tunnel route ip add 172.28.53.0/24 mcore-academy-lab` — creates
+4. `cloudflared tunnel route ip add 172.28.50.0/24 mcore-academy-lab` — creates
    a private CIDR route.
 5. Cloudflare Access application + policy for `dns3.mcoredns.com`.
 6. Gateway resolver policy for `mcoredns.com.local` (optional).
@@ -50,6 +50,6 @@ Pointing lab clients at `MCORE_DNS_BIND_IP:53`:
 ```bash
 docker compose down                 # stop the stack
 # restore previous DHCP DNS option / resolver config on lab clients
-cloudflared tunnel route ip delete 172.28.53.0/24   # if Gate B was executed
+cloudflared tunnel route ip delete 172.28.50.0/24   # if Gate B was executed
 cloudflared tunnel delete mcore-academy-lab         # full teardown
 ```

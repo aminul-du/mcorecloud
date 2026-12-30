@@ -14,9 +14,9 @@ AdGuard Home upstream syntax used in `AdGuardHome.yaml`:
 
 ```yaml
 upstream_dns:
-  - "[/mcoredns.com.local/]172.28.53.30:53"
-  - "[/mcoredns.com/]172.28.53.30:53"
-  - "172.28.53.10:53"
+  - "[/mcoredns.com.local/]172.28.50.30:53"
+  - "[/mcoredns.com/]172.28.50.30:53"
+  - "172.28.50.10:53"
 ```
 
 ## 2. Why this split
@@ -30,13 +30,13 @@ upstream_dns:
   validation from the root, qname minimisation, and `private-address`
   rebinding protection.
 - **cloudflared** is outbound-only. It publishes the admin UI and metrics over
-  Cloudflare Access and carries the `172.28.53.0/24` private CIDR route.
+  Cloudflare Access and carries the `172.28.50.0/24` private CIDR route.
 
 ## 3. Network isolation
 
 | Property | Value |
 |---|---|
-| Bridge network | `mcore-dns` — `172.28.53.0/24`, gateway `172.28.53.1` |
+| Bridge network | `mcore-dns` — `172.28.50.0/24`, gateway `172.28.50.1` |
 | Static addressing | `.10` unbound, `.20` adguard, `.30` coredns, `.40` cloudflared |
 | Root filesystem | `read_only: true` on all four services |
 | Privilege escalation | `no-new-privileges:true` |
@@ -49,11 +49,11 @@ upstream_dns:
 1. **Lab client → AdGuard Home** — plain DNS on the LAN. Filtering and logging
    happen here. This is the only internet-facing-in-the-LAN surface.
 2. **AdGuard Home → CoreDNS / Unbound** — bridge-internal only; Unbound's
-   `access-control` refuses everything outside `172.28.53.0/24` and `127.0.0.0/8`.
+   `access-control` refuses everything outside `172.28.50.0/24` and `127.0.0.0/8`.
 3. **cloudflared → Cloudflare edge** — outbound 7844 only. No inbound port.
    Admin UI (`:3000`) is never published to the host.
 4. **Remote user → admin UI** — Cloudflare One Client → Access policy →
-   tunnel → `172.28.53.20:3000`.
+   tunnel → `172.28.50.20:3000`.
 
 ## 5. Failure modes
 

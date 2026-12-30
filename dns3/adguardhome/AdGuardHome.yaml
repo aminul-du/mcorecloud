@@ -40,12 +40,12 @@ dns:
   # Private zones -> CoreDNS (authoritative / split-horizon)
   # Everything else -> Unbound (recursive, DNSSEC)
   upstream_dns:
-    - "[/mcoredns.com.local/]172.28.53.30:53"
-    - "[/mcoredns.com/]172.28.53.30:53"
-    - "172.28.53.10:53"
+    - "[/mcoredns.com.local/]172.28.50.30:53"
+    - "[/mcoredns.com/]172.28.50.30:53"
+    - "172.28.50.10:53"
   upstream_dns_file: ""
   bootstrap_dns:
-    - 172.28.53.10
+    - 172.28.50.10
 
   all_servers: false
   fastest_addr: false
@@ -62,7 +62,7 @@ dns:
   trusted_proxies:
     - 127.0.0.0/8
     - ::1/128
-    - 172.28.53.0/24
+    - 172.28.50.0/24
 
   # --- cache / protocol ------------------------------------------------------
   cache_size: 4194304
