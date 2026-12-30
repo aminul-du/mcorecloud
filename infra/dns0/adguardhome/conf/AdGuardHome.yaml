@@ -1,0 +1,56 @@
+clients:
+  persistent: []
+  runtime_sources:
+    arp: true
+    dhcp: true
+    hosts: true
+    rdns: false
+    whois: true
+dns:
+  bind_hosts:
+    - 0.0.0.0
+  bootstrap_dns:
+    - - 127.0.0.1:5310
+  edns_client_subnet:
+    custom_ip: ""
+    enabled: false
+    use_custom: false
+  port: 53
+  upstream_dns:
+    - 127.0.0.1:5310
+    - '[/mcoredns.com.local/]127.0.0.1:5330'
+    - '[/mcoresec.com.local/]127.0.0.1:5330'
+  upstream_mode: load_balance
+filtering:
+  blocked_services:
+    schedule:
+      time_zone: Local
+  safe_search:
+    bing: true
+    duckduckgo: true
+    enabled: true
+    google: true
+    pixabay: true
+    yandex: true
+    youtube: true
+http:
+  address: 0.0.0.0:80
+  pprof:
+    enabled: false
+    port: 6060
+  session_ttl: 0s
+os:
+  group: ""
+  rlimit_nofile: 0
+  user: ""
+querylog:
+  enabled: true
+  file_enabled: true
+  ignored: []
+  interval: 2160h
+  size_memory: 1000
+schema_version: 29
+statistics:
+  enabled: true
+  ignored: []
+  interval: 24h

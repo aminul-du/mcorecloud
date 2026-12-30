@@ -1,0 +1,8 @@
+$ORIGIN mcoresec.com.local.
+$TTL 300
+@       IN SOA  dns0.mcoredns.com.local. admin.mcoresec.com. (
+                2026123001 3600 900 604800 300 )
+@       IN NS   dns0.mcoredns.com.local.
+aiops   IN A    172.28.53.40
+api     IN A    172.28.53.41
+smart   IN A    172.28.53.53

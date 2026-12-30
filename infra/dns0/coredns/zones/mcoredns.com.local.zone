@@ -1,0 +1,13 @@
+$ORIGIN mcoredns.com.local.
+$TTL 300
+@       IN SOA  dns0.mcoredns.com.local. admin.mcoredns.com. (
+                2026123001 3600 900 604800 300 )
+@       IN NS   dns0.mcoredns.com.local.
+@       IN NS   dns1.mcoredns.com.local.
+dns0    IN A    172.28.53.10
+dns1    IN A    172.28.53.11
+dns2    IN A    172.28.53.12
+cdn     IN A    172.28.53.20
+sdn     IN A    172.28.53.21
+proxy   IN A    172.28.53.22
+quic    IN A    172.28.53.23
