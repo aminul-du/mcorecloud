@@ -8,8 +8,10 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates supervisor unbound dns-root-data dnsutils \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /etc/coredns/zones /opt/adguardhome/work /opt/adguardhome/conf \
-                /etc/cloudflared /etc/unbound/unbound.conf.d /var/log/supervisor
+    && mkdir -p /var/lib/unbound /etc/coredns/zones /opt/adguardhome/work /opt/adguardhome/conf \
+                /etc/cloudflared /etc/unbound/unbound.conf.d /var/log/supervisor \
+    && (cp /usr/share/dns/root.key /var/lib/unbound/root.key 2>/dev/null || true) \
+    && chown -R unbound:unbound /var/lib/unbound
 
 COPY --from=coredns_bin /coredns /usr/local/bin/coredns
 COPY --from=adguard_bin /opt/adguardhome/AdGuardHome /opt/adguardhome/AdGuardHome

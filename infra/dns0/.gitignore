@@ -1,2 +1,3 @@
 adguardhome/work/*
 cloudflared/*.json
+.env
